@@ -1,0 +1,17 @@
+{
+  "name": "Carnet de cycle",
+  "short_name": "Carnet",
+  "description": "Suivi du cycle, journal, alimentation et recettes. Données enregistrées uniquement sur cet appareil.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F2F8",
+  "theme_color": "#8F2C5E",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

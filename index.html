@@ -1,0 +1,1041 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Carnet de cycle</title>
+<meta name="description" content="Carnet personnel de suivi du cycle menstruel, enregistré uniquement sur cet appareil.">
+<meta name="theme-color" content="#F5F2F8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15111B" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Carnet">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+/* Plan : neutres aubergine, accent baie, quatre teintes de phase (rose, sauge, ambre, violet) qui pilotent la roue.
+   Mise en page : une colonne sur téléphone, roue à gauche et journal à droite dès 860px. */
+:root{
+  --bg:#F5F2F8; --surface:#FFFFFF; --surface2:#EEE9F3; --fg:#241C2E; --muted:#665C74; --line:#DDD5E6;
+  --accent:#8F2C5E; --accent-fg:#FFFFFF; --accent-soft:#F4DEE9;
+  --mens:#BF3A52; --foll:#4E9474; --ovul:#C98A1B; --lut:#6A58B4; --ok:#2F7D5B;
+  --font-display:"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif; --font-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#15111B; --surface:#201A29; --surface2:#2B2436; --fg:#EFEAF5; --muted:#AAA0B8; --line:#3A3249;
+    --accent:#E374A3; --accent-fg:#1B0F16; --accent-soft:#40202F;
+    --mens:#E4687D; --foll:#7BC09E; --ovul:#E7B652; --lut:#9B8CE3; --ok:#7BC09E;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#15111B; --surface:#201A29; --surface2:#2B2436; --fg:#EFEAF5; --muted:#AAA0B8; --line:#3A3249;
+  --accent:#E374A3; --accent-fg:#1B0F16; --accent-soft:#40202F;
+  --mens:#E4687D; --foll:#7BC09E; --ovul:#E7B652; --lut:#9B8CE3; --ok:#7BC09E;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);-webkit-text-size-adjust:100%}
+body{margin:0}
+body{background:var(--bg);color:var(--fg);font:400 16px/1.5 var(--font-body);padding-block:0 64px;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.inner{max-width:1040px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.top{padding-top:22px;padding-bottom:14px;display:flex;flex-direction:column;gap:10px}
+h1{font:700 32px/1.05 var(--font-display);letter-spacing:-.02em;margin:0}
+h2{font:600 20px/1.25 var(--font-display);margin:0 0 6px;text-wrap:balance}
+h3{font:600 16px/1.3 var(--font-body);margin:0 0 6px}
+p{margin:0 0 10px}
+.sub{margin:4px 0 0;color:var(--muted)}
+.muted{color:var(--muted)} .small{font-size:14px} .tiny{font-size:12.5px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.banner{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:14px}
+.banner[hidden]{display:none}
+.tabsbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.tabs{display:flex;gap:2px}
+.tab{flex:1 1 0;min-width:0;background:none;border:0;border-bottom:3px solid transparent;padding:12px 2px 10px;font-weight:600;font-size:15px;color:var(--muted);white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+main{padding-top:20px;display:block}
+.panel{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+.today-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:860px){.today-grid{grid-template-columns:minmax(0,420px) minmax(0,1fr);align-items:start}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:600;min-height:44px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.warn{border-color:var(--mens);color:var(--mens)}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.btn.small{min-height:36px;padding:5px 11px;font-size:14px}
+.icon-btn{width:44px;height:44px;border:1px solid var(--line);background:var(--surface);border-radius:10px;font-size:22px;line-height:1}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],input[type=number],input[type=date],textarea{font:inherit;font-size:16px;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:44px;max-width:100%;min-width:0}
+textarea{width:100%;resize:vertical;line-height:1.45}
+label{font-size:14px;color:var(--muted);display:block;margin-bottom:4px}
+fieldset{border:0;padding:0;margin:18px 0 0;min-width:0}
+legend{padding:0;margin-bottom:8px;font-size:12.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;min-height:40px;font-size:15px}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.chip .dots{font-size:8px;letter-spacing:1px;color:var(--accent)}
+.chip[data-level="1"] .dots::after{content:"●"}
+.chip[data-level="2"] .dots::after{content:"●●"}
+.chip[data-level="3"] .dots::after{content:"●●●"}
+.chip.sq{min-width:46px;justify-content:center;padding:8px 10px}
+.status{min-height:22px;font-size:13px;color:var(--muted);margin:14px 0 0}
+.jhead{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.jhead input[type=date]{flex:1 1 150px}
+.jtitle{margin:0 0 2px}
+.wheel-wrap{position:relative;max-width:360px;margin:0 auto}
+.wheel{display:block;width:100%;height:auto;cursor:pointer;touch-action:manipulation}
+.wc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:0 22%}
+.wc-top{font-size:13px;color:var(--muted)}
+.wc-big{font:700 64px/1 var(--font-display);letter-spacing:-.03em}
+.wc-unit{font-size:13px;color:var(--muted);margin-bottom:6px}
+.wc-phase{display:inline-flex;gap:7px;align-items:center;font-weight:600;font-size:15px}
+.wc-phase i,.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.wc-note{font-size:12.5px;color:var(--mens);margin-top:4px}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:14px 0 0;padding:0;list-style:none;font-size:14px}
+.legend li{display:flex;gap:8px;align-items:center}
+.legend .rng{color:var(--muted);margin-left:auto;font-size:13px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.fact{background:var(--surface2);border-radius:12px;padding:10px 12px;min-width:0}
+.fact b{display:block;font:600 15px/1.25 var(--font-display)}
+.fact span{font-size:12.5px;color:var(--muted)}
+@media (max-width:400px){.facts{grid-template-columns:1fr}}
+.ringkey{display:flex;flex-wrap:wrap;gap:4px 14px;margin:12px 0 0;font-size:12.5px;color:var(--muted)}
+.ringkey span{display:inline-flex;gap:6px;align-items:center}
+.onboard{margin-top:16px;border-top:1px solid var(--line);padding-top:16px}
+.plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px}
+.plist li{position:relative;padding-left:20px;font-size:15px}
+.plist li::before{content:"";position:absolute;left:2px;top:.5em;width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.plist.lim li::before{background:transparent;border:2px solid var(--mens)}
+.plist .why{display:block;color:var(--muted);font-size:13.5px}
+.plate-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
+.phasetag{display:inline-flex;gap:7px;align-items:center;font-weight:600;font-size:14px;background:var(--surface2);border-radius:999px;padding:4px 12px}
+.sympick{margin-top:16px;padding:12px 14px;background:var(--surface2);border-radius:12px;font-size:14.5px}
+.sympick ul{margin:6px 0 0;padding-left:18px}
+.idea{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:14px}
+.note{border-left:4px solid var(--lut);background:var(--surface2);border-radius:0 12px 12px 0;padding:12px 16px;font-size:15px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.vcard{background:var(--surface2);border-radius:12px;padding:14px 16px;font-size:14.5px}
+.vcard h3{margin-bottom:4px}
+.vcard p{margin:0}
+.consult ul{margin:8px 0 0;padding-left:20px}
+.consult li{margin-bottom:5px}
+.toolbar{display:flex;flex-direction:column;gap:12px}
+.toolbar .search{flex:1 1 220px}
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+.rcard{background:var(--surface);border:1px solid var(--line);border-radius:14px;min-width:0}
+.rcard.pick{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.rcard summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;flex-direction:column;gap:4px;position:relative;padding-right:40px}
+.rcard summary::-webkit-details-marker{display:none}
+.rcard summary::after{content:"";position:absolute;right:18px;top:20px;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg)}
+.rcard details[open] summary::after{transform:rotate(-135deg);top:24px}
+.rt{font:600 17px/1.3 var(--font-display)}
+.rm{font-size:13.5px;color:var(--muted)}
+.rbody{padding:0 16px 16px;font-size:15px}
+.rbody h3{margin-top:12px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.rbody ul,.rbody ol{margin:0;padding-left:20px}
+.rbody li{margin-bottom:3px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tag{font-size:12.5px;background:var(--surface2);border-radius:999px;padding:2px 10px}
+.phdots{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle}
+.phdots i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.ractions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.empty{text-align:center;padding:26px 12px;color:var(--muted)}
+.starters{display:flex;flex-direction:column;gap:8px}
+.starter{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between;border:1px dashed var(--line);border-radius:12px;padding:10px 14px}
+.starter b{font-weight:600}
+details.plain>summary{cursor:pointer;font:600 18px/1.3 var(--font-display);margin-bottom:10px}
+.chartbox{overflow-x:auto}
+.chartbox svg{display:block;width:100%;max-width:520px;height:auto}
+.svgt{fill:var(--muted);font:11px var(--font-body)}
+.tblwrap{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:14px;min-width:460px}
+.tbl th,.tbl td{padding:7px 8px;text-align:center;border-bottom:1px solid var(--line)}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl td.heat{border-radius:6px}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:14px}
+.bar .track{height:10px;background:var(--surface2);border-radius:6px;overflow:hidden}
+.bar .fill{height:100%;border-radius:6px}
+.plist2{list-style:none;margin:0;padding:0}
+.plist2 li{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.fld{display:flex;flex-direction:column;min-width:0}
+.fld input{width:110px}
+.toast{position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;margin:0 auto;max-width:460px;background:var(--fg);color:var(--bg);border-radius:12px;padding:12px 16px;font-size:14.5px}
+.toast[hidden]{display:none}
+.err{color:var(--mens);font-size:14px;margin:6px 0 0}
+@media (prefers-reduced-motion:no-preference){.rcard,.chip,.btn{transition:border-color .15s,background-color .15s}}
+</style>
+</head>
+<body>
+
+<header class="inner top">
+  <div>
+    <h1>Carnet de cycle</h1>
+    <p class="sub" id="todayline"></p>
+  </div>
+  <div class="banner" id="banner" hidden></div>
+</header>
+
+<div class="tabsbar">
+  <div class="inner">
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-aujourdhui" data-tab="aujourdhui" aria-selected="true" aria-controls="panel-aujourdhui">Aujourd’hui</button>
+      <button class="tab" role="tab" id="tab-assiette" data-tab="assiette" aria-selected="false" aria-controls="panel-assiette">Assiette</button>
+      <button class="tab" role="tab" id="tab-recettes" data-tab="recettes" aria-selected="false" aria-controls="panel-recettes">Recettes</button>
+      <button class="tab" role="tab" id="tab-suivi" data-tab="suivi" aria-selected="false" aria-controls="panel-suivi">Suivi</button>
+    </div>
+  </div>
+</div>
+
+<main class="inner">
+  <section class="panel" id="panel-aujourdhui" role="tabpanel" aria-labelledby="tab-aujourdhui">
+    <div class="today-grid">
+      <div class="card" id="wheelcard"></div>
+      <div class="card" id="journal"></div>
+    </div>
+    <div class="card" id="plate"></div>
+  </section>
+
+  <section class="panel" id="panel-assiette" role="tabpanel" aria-labelledby="tab-assiette" hidden>
+    <div class="card">
+      <h2>Manger avec son cycle</h2>
+      <div class="note">
+        Adapter son assiette à chaque phase est très populaire, mais les preuves restent modestes. Ce qui est le mieux appuyé : assez de fer après les règles, du magnésium et des oméga-3 pour les crampes et le syndrome prémenstruel, et moins de sel, d’alcool et de caféine quand tu es ballonnée ou irritable. Ces pages donnent des repères, pas un traitement.
+      </div>
+    </div>
+    <div class="card">
+      <h2>Par phase</h2>
+      <div class="chips" id="g-phases" role="group" aria-label="Phase du cycle"></div>
+      <div id="g-phase-body" style="margin-top:16px"></div>
+    </div>
+    <div class="card">
+      <h2>Par symptôme</h2>
+      <div class="chips" id="g-syms" role="group" aria-label="Symptôme"></div>
+      <div id="g-sym-body" style="margin-top:16px"></div>
+    </div>
+    <div class="card">
+      <h2>Végétarienne, sans compléments</h2>
+      <p class="muted small">Ce qu’il faut surveiller pour couvrir tes besoins avec l’assiette seule.</p>
+      <div class="vgrid" id="g-veg"></div>
+    </div>
+    <div class="card consult" id="g-consult"></div>
+  </section>
+
+  <section class="panel" id="panel-recettes" role="tabpanel" aria-labelledby="tab-recettes" hidden>
+    <div class="card toolbar">
+      <div class="row">
+        <div class="search" style="flex:1 1 220px">
+          <label for="rf-q">Chercher une recette ou un ingrédient</label>
+          <input type="text" id="rf-q" style="width:100%" autocomplete="off">
+        </div>
+      </div>
+      <div class="chips" id="rf-tags" role="group" aria-label="Filtres"></div>
+      <div class="row">
+        <button class="btn primary" id="rf-pick" type="button">Que manger ?</button>
+        <button class="btn" id="rf-new" type="button">Ajouter une recette</button>
+      </div>
+    </div>
+    <div class="card" id="r-editor" hidden></div>
+    <div id="r-list"></div>
+    <div class="card" id="r-starters"></div>
+  </section>
+
+  <section class="panel" id="panel-suivi" role="tabpanel" aria-labelledby="tab-suivi" hidden>
+    <div id="trends" class="panel"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- utilitaires ---------- */
+const $=(s,r)=>(r||document).querySelector(s);
+const $$=(s,r)=>Array.from((r||document).querySelectorAll(s));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const DAY=86400000;
+const dn=iso=>{const p=iso.split('-').map(Number);return Math.round(Date.UTC(p[0],p[1]-1,p[2])/DAY);};
+const di=n=>new Date(n*DAY).toISOString().slice(0,10);
+function todayIso(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+const fmt=(iso,o)=>new Date(dn(iso)*DAY).toLocaleDateString('fr-FR',Object.assign({timeZone:'UTC'},o));
+const fmtLong=iso=>cap(fmt(iso,{weekday:'long',day:'numeric',month:'long'}));
+const fmtShort=iso=>fmt(iso,{day:'numeric',month:'short'});
+const fmtWd=iso=>fmt(iso,{weekday:'short',day:'numeric',month:'short'});
+const ISO=/^\d{4}-\d{2}-\d{2}$/;
+
+/* ---------- contenu de référence ---------- */
+const PH={
+  mens:{label:'Règles',long:'Phase des règles'},
+  foll:{label:'Folliculaire',long:'Phase folliculaire'},
+  ovul:{label:'Ovulation',long:'Fenêtre d’ovulation'},
+  lut:{label:'Lutéale',long:'Phase lutéale'}
+};
+const PK=['mens','foll','ovul','lut'];
+const FLOWS=[['spot','Spotting'],['light','Léger'],['medium','Moyen'],['heavy','Abondant']];
+const MUCUS=[['dry','Sèche'],['sticky','Collante'],['creamy','Crémeuse'],['egg','Filante, type blanc d’œuf']];
+const SYM_GROUPS=[
+  {t:'Douleurs',items:[['crampes','Crampes'],['mal_tete','Maux de tête'],['dos','Mal de dos'],['seins','Seins sensibles']]},
+  {t:'Digestion',items:[['ballonnements','Ballonnements'],['retention','Rétention d’eau'],['nausees','Nausées'],['transit','Transit perturbé']]},
+  {t:'Humeur et énergie',items:[['fatigue','Fatigue'],['irritabilite','Irritabilité'],['humeur','Sautes d’humeur'],['anxiete','Anxiété'],['sommeil','Sommeil perturbé'],['envies','Envies sucrées']]},
+  {t:'Peau',items:[['acne','Acné, peau grasse']]}
+];
+const SYM_LABEL=Object.fromEntries(SYM_GROUPS.flatMap(g=>g.items));
+const SYM_FOOD={crampes:'crampes',dos:'crampes',mal_tete:'mal_tete',seins:'seins',ballonnements:'ballonnements',transit:'ballonnements',retention:'ballonnements',nausees:'nausees',irritabilite:'irritabilite',humeur:'irritabilite',anxiete:'irritabilite',fatigue:'fatigue',sommeil:'sommeil',envies:'envies',acne:'acne'};
+
+const PHASE_FOOD={
+ mens:{focus:'Tu perds du fer et de l’énergie. Cherche des plats chauds riches en fer végétal, en magnésium et en oméga-3, et pense à la vitamine C pour mieux absorber le fer.',
+  priv:[['Lentilles, pois chiches, haricots rouges','fer végétal et protéines'],['Tofu, tempeh','fer et protéines'],['Épinards et blettes cuits','fer et magnésium'],['Graines de courge, sésame, purée de sésame','fer, zinc, magnésium'],['Poivron, kiwi, agrumes, persil frais','vitamine C, qui aide à absorber le fer'],['Noix, lin moulu, chia, huile de colza','oméga-3 (ALA)'],['Cacao noir, amandes, flocons d’avoine','magnésium'],['Gingembre frais, soupes et plats chauds','piste étudiée contre les douleurs de règles']],
+  lim:[['Thé et café pendant les repas','les tanins freinent l’absorption du fer : décale-les d’au moins une heure'],['Alcool','peut aggraver fatigue, sommeil et crampes'],['Excès de sel et plats ultra-transformés','rétention d’eau et ballonnements'],['Beaucoup de café','peut accentuer crampes et tensions chez certaines personnes']]},
+ foll:{focus:'L’énergie remonte et l’appétit se stabilise. C’est un bon moment pour des repas frais, variés et riches en fibres, et pour tester de nouvelles recettes.',
+  priv:[['Légumes variés, crus ou cuits','fibres et vitamines'],['Quinoa, sarrasin, avoine, riz complet','énergie durable'],['Légumineuses, tofu, œufs, yaourt','protéines, selon ton régime'],['Choucroute, kimchi et autres légumes fermentés','probiotiques'],['Fruits frais, graines germées','vitamines et hydratation']],
+  lim:[['Rien de particulier à éviter','c’est la phase la plus libre du cycle'],['Alcool et produits ultra-transformés','à garder modérés, comme le reste du mois']]},
+ ovul:{focus:'Autour de l’ovulation, certaines personnes ont plus d’énergie, d’autres une gêne d’un côté du ventre. Mise sur l’hydratation, les fibres et les légumes colorés.',
+  priv:[['Brocoli, chou, chou-fleur','fibres et vitamine C'],['Fruits rouges','antioxydants'],['Eau et infusions','hydratation'],['Graines de lin, de courge, de tournesol','zinc et bons gras'],['Légumes verts à feuilles','folates']],
+  lim:[['Alcool','perturbe le sommeil'],['Beaucoup de café','peut accentuer la nervosité'],['Repas très gras si tu es ballonnée','']]},
+ lut:{focus:'C’est la phase du syndrome prémenstruel : ballonnements, irritabilité, fatigue, envies sucrées. Stabilise l’énergie avec des glucides complexes et des protéines, garde magnésium, vitamine B6 et calcium, réduis sel, alcool et caféine.',
+  priv:[['Patate douce, avoine, riz complet, sarrasin','glucides complexes : moins de coups de fatigue et d’envies sucrées'],['Banane, pois chiches, pomme de terre','vitamine B6 et potassium'],['Amandes, graines de courge, cacao noir à 70 % et plus','magnésium'],['Yaourt, kéfir, tofu au calcium, brocoli, chou kale','calcium'],['Noix, lin moulu, chia, huile de colza','oméga-3'],['Infusions de gingembre, menthe, fenouil','digestion et ballonnements']],
+  lim:[['Sel ajouté et plats ultra-transformés','rétention d’eau'],['Alcool','sommeil, humeur, ballonnements'],['Caféine','irritabilité, sommeil, seins sensibles'],['Sucres rapides et boissons sucrées','pics puis chutes d’énergie'],['Boissons gazeuses','ballonnements']]}
+};
+
+const SYM_GUIDE={
+ crampes:{title:'Crampes et douleurs',quick:'Gingembre, noix et lin moulu (oméga-3), amandes et cacao noir (magnésium). Chaleur et mouvement doux aident aussi.',
+  priv:['Amandes, noix de cajou, cacao noir, flocons d’avoine (magnésium)','Noix, lin moulu, chia, huile de colza (oméga-3)','Gingembre frais, en infusion ou dans les plats','Légumes verts cuits, légumineuses'],
+  lim:['Alcool','Beaucoup de café','Excès de sel et plats ultra-transformés'],
+  tips:['Une bouillotte sur le bas-ventre soulage souvent autant qu’un aliment.','Les études sur le gingembre et les oméga-3 sont plutôt encourageantes, mais les effets restent modestes.']},
+ ballonnements:{title:'Ballonnements et rétention d’eau',quick:'Moins de sel, d’alcool et de boissons gazeuses. Banane, avocat, infusions de menthe ou de fenouil. Introduis les légumineuses progressivement.',
+  priv:['Banane, avocat, patate douce (potassium)','Infusions de gingembre, menthe, fenouil','Lentilles corail, tofu, quinoa, faciles à digérer','Légumes cuits plutôt que crus si tu es sensible','De l’eau, régulièrement dans la journée'],
+  lim:['Sel ajouté, chips, plats préparés','Boissons gazeuses et chewing-gum','Alcool','Repas très gras'],
+  tips:['Les légumineuses gonflent moins quand on les trempe longtemps, qu’on jette l’eau de trempage et qu’on les cuit bien.','Mange lentement : avaler de l’air augmente les ballonnements.']},
+ irritabilite:{title:'Irritabilité, sautes d’humeur, anxiété',quick:'Repas réguliers avec glucides complexes et protéines, moins de café, d’alcool et de sucres rapides. Banane, pois chiches, noix.',
+  priv:['Avoine, patate douce, riz complet, sarrasin (énergie stable)','Banane, pois chiches, pomme de terre (vitamine B6)','Noix, lin, chia (oméga-3)','Légumes verts, graines de courge (magnésium)'],
+  lim:['Caféine, surtout l’après-midi','Alcool','Sucres rapides et boissons sucrées','Repas sautés'],
+  tips:['Un repas sauté suffit souvent à aggraver l’irritabilité en phase lutéale.','Marche, sommeil et lumière du jour comptent autant que l’assiette.']},
+ fatigue:{title:'Fatigue',quick:'Légumineuses ou tofu avec une source de vitamine C à chaque repas, repas réguliers, thé et café loin des repas.',
+  priv:['Lentilles, pois chiches, tofu, tempeh (fer)','Poivron, citron, kiwi, persil dans le même repas','Quinoa, avoine, céréales complètes','Graines de courge, sésame'],
+  lim:['Thé et café pendant les repas','Longues périodes sans manger','Alcool'],
+  tips:['Fatigue persistante, essoufflement ou règles abondantes : parle d’une prise de sang (ferritine) à ton médecin.']},
+ mal_tete:{title:'Maux de tête',quick:'Bien t’hydrater, manger à heures régulières, éviter l’alcool et ne pas arrêter le café d’un coup.',
+  priv:['De l’eau et des infusions','Repas réguliers avec des glucides complexes','Amandes, légumes verts, avoine (magnésium)'],
+  lim:['Alcool','Repas sautés','Arrêt brutal de la caféine','Manque de sommeil'],
+  tips:['Note l’heure et les circonstances dans ton journal : les migraines liées au cycle suivent souvent un schéma qu’un médecin sait exploiter.']},
+ envies:{title:'Envies sucrées',quick:'Glucides complexes et protéines à chaque repas, fruits, quelques carrés de chocolat noir à 70 % ou plus.',
+  priv:['Avoine, patate douce, riz complet','Fruits frais, dattes avec des amandes','Chocolat noir à 70 % et plus','Yaourt, légumineuses (protéines et fibres)'],
+  lim:['Boissons sucrées, viennoiseries à jeun','Longs jeûnes entre les repas'],
+  tips:['Céder à une envie sans culpabilité vaut mieux que la combattre toute la semaine.']},
+ acne:{title:'Acné et peau grasse',quick:'Privilégie les aliments à index glycémique bas, les oméga-3 et le zinc. Les liens exacts avec l’alimentation restent discutés.',
+  priv:['Céréales complètes et légumineuses','Noix, lin, chia (oméga-3)','Graines de courge, légumineuses (zinc)','Légumes colorés'],
+  lim:['Sucres rapides et boissons sucrées','Produits ultra-transformés'],
+  tips:['Les preuves sont mitigées : observe ton propre schéma dans le suivi avant de supprimer des aliments.']},
+ seins:{title:'Seins sensibles',quick:'Réduire café et sel pendant deux ou trois cycles pour voir si cela change quelque chose. Les preuves sont limitées.',
+  priv:['Fruits et légumes variés','Lin moulu, céréales complètes (fibres)'],
+  lim:['Beaucoup de café et de thé fort','Excès de sel'],
+  tips:['Un soutien-gorge confortable et de la chaleur aident souvent plus que l’alimentation.']},
+ sommeil:{title:'Sommeil perturbé',quick:'Pas de caféine après le début d’après-midi, dîner léger avec glucides complexes, peu d’alcool.',
+  priv:['Avoine, patate douce, riz au dîner','Banane, graines de courge, tofu','Infusions sans caféine (camomille, verveine)'],
+  lim:['Café, thé, cola après 14 h','Alcool le soir','Repas très gras tard'],
+  tips:['La température du corps monte après l’ovulation : une chambre fraîche aide en phase lutéale.']},
+ nausees:{title:'Nausées',quick:'Petits repas fréquents, gingembre, aliments simples et tièdes.',
+  priv:['Gingembre en infusion ou en tranches','Riz, pomme de terre, banane, biscottes','Soupes tièdes'],
+  lim:['Plats très gras ou épicés','Odeurs fortes','Estomac vide trop longtemps'],
+  tips:['Des nausées intenses ou répétées méritent un avis médical.']}
+};
+const VEG=[
+ ['Fer','Le fer végétal est moins bien absorbé que celui de la viande. Associe à chaque repas une source de vitamine C (poivron, citron, kiwi) et décale thé et café d’au moins une heure. Tremper les légumineuses et cuire les légumes verts aide aussi.'],
+ ['Vitamine B12','Presque absente des végétaux. Œufs et produits laitiers en apportent, pas toujours assez : c’est le point à surveiller en régime végétarien. Une prise de sang (B12, ferritine) te dit où tu en es, sans deviner. Si les résultats sont bas, ton médecin te dira quoi faire.'],
+ ['Oméga-3','Les végétaux apportent de l’ALA (lin moulu, chia, noix, huile de colza), que le corps convertit en petite quantité en EPA et DHA. Une cuillère à soupe de lin moulu ou quelques noix par jour, c’est un bon début.'],
+ ['Zinc et iode','Zinc : graines de courge, légumineuses, céréales complètes. Iode : œufs, produits laitiers, et une petite quantité de sel iodé suffisent, ce qui reste compatible avec un sel modéré.']
+];
+const CONSULT=['des règles très abondantes (protection à changer toutes les une à deux heures, gros caillots)','des douleurs qui t’empêchent d’étudier ou de travailler','des cycles répétés de moins de 21 jours ou de plus de 35 jours','des règles absentes depuis plusieurs mois (sans grossesse)','des saignements entre les règles ou après les rapports','une fatigue persistante, un essoufflement ou des vertiges'];
+const RTAGS=['fer','magnésium','oméga-3','calcium','anti-ballonnements','réconfort','rapide'];
+const STARTERS=[
+ {title:'Dal de lentilles corail, épinards et citron',time:30,servings:2,tags:['fer','réconfort','anti-ballonnements'],phases:['mens','lut'],
+  ingredients:['200 g de lentilles corail','1 oignon','2 gousses d’ail','1 c. à soupe de gingembre frais râpé','1 c. à café de curcuma','1 c. à café de cumin','200 ml de lait de coco','2 poignées d’épinards frais','1 citron','Riz complet pour accompagner'],
+  steps:['Faire revenir oignon, ail, gingembre et épices 3 minutes dans un peu d’huile.','Ajouter les lentilles rincées et 600 ml d’eau, cuire 15 minutes en remuant.','Ajouter le lait de coco et les épinards, cuire 3 minutes.','Finir avec le jus du citron : la vitamine C aide à absorber le fer.']},
+ {title:'Bowl quinoa, pois chiches rôtis et tahini',time:35,servings:2,tags:['fer','magnésium'],phases:['foll','mens'],
+  ingredients:['150 g de quinoa','1 boîte de pois chiches (240 g égouttés)','1 poivron rouge','1 c. à café de paprika','2 c. à soupe de purée de sésame','1 citron','1 poignée de jeunes pousses','2 c. à soupe de graines de courge'],
+  steps:['Rôtir pois chiches et poivron en morceaux avec le paprika et un filet d’huile, 25 minutes à 200 °C.','Cuire le quinoa 12 minutes.','Mélanger la purée de sésame, le jus de citron, 3 c. à soupe d’eau et une pincée de sel.','Assembler avec les pousses, la sauce et les graines.']},
+ {title:'Porridge avoine, banane et noix',time:10,servings:1,tags:['magnésium','oméga-3','rapide'],phases:['lut','mens'],
+  ingredients:['60 g de flocons d’avoine','250 ml de lait ou de boisson végétale enrichie en calcium','1 banane','4 noix','1 c. à soupe de lin moulu','Cannelle'],
+  steps:['Chauffer flocons et lait 5 minutes en remuant.','Ajouter le lin moulu et la cannelle.','Garnir de rondelles de banane et de noix.']},
+ {title:'Soupe de patate douce, gingembre et coco',time:35,servings:3,tags:['réconfort','anti-ballonnements'],phases:['lut','mens'],
+  ingredients:['600 g de patate douce','1 oignon','2 cm de gingembre frais','400 ml de bouillon de légumes peu salé','100 ml de lait de coco','1 citron vert','Graines de courge'],
+  steps:['Faire revenir l’oignon et le gingembre 3 minutes.','Ajouter la patate douce en cubes et le bouillon, cuire 20 minutes.','Mixer avec le lait de coco.','Servir avec un jus de citron vert et des graines de courge.']},
+ {title:'Salade tiède de lentilles vertes, betterave et noix',time:30,servings:2,tags:['fer','oméga-3'],phases:['foll','ovul'],
+  ingredients:['200 g de lentilles vertes cuites','2 betteraves cuites','6 noix','1 échalote','1 bouquet de persil','2 c. à soupe d’huile de colza','1 c. à café de moutarde','Jus de citron'],
+  steps:['Réchauffer les lentilles.','Mélanger huile de colza, moutarde, citron et échalote hachée.','Ajouter betteraves en dés, lentilles, noix et persil.']},
+ {title:'Chili sin carne au cacao',time:40,servings:3,tags:['fer','magnésium','réconfort'],phases:['mens','lut'],
+  ingredients:['1 boîte de haricots rouges','1 boîte de tomates concassées','1 poivron','1 oignon','1 c. à soupe de cacao non sucré','1 c. à café de cumin','1 c. à café de paprika fumé','Riz complet'],
+  steps:['Faire revenir oignon et poivron avec les épices.','Ajouter tomates, haricots rouges égouttés et cacao.','Laisser mijoter 25 minutes à feu doux.','Servir sur du riz complet.']},
+ {title:'Velouté fenouil, courgette et menthe',time:25,servings:2,tags:['anti-ballonnements','rapide'],phases:['lut','ovul'],
+  ingredients:['1 bulbe de fenouil','2 courgettes','1 pomme de terre','1 oignon','600 ml d’eau ou de bouillon peu salé','Menthe fraîche','Un filet d’huile d’olive'],
+  steps:['Faire revenir l’oignon et le fenouil émincés 5 minutes.','Ajouter courgettes, pomme de terre et le liquide, cuire 15 minutes.','Mixer avec la menthe et l’huile d’olive.']},
+ {title:'Curry de tofu, brocoli et riz complet',time:30,servings:2,tags:['calcium','fer','rapide'],phases:['ovul','lut'],
+  ingredients:['200 g de tofu ferme (vérifie qu’il est préparé au sulfate de calcium)','1 brocoli','1 oignon','1 c. à soupe de pâte de curry','200 ml de lait de coco','Riz complet'],
+  steps:['Dorer le tofu en cubes à la poêle.','Faire revenir l’oignon avec la pâte de curry.','Ajouter lait de coco et brocoli en fleurettes, cuire 8 minutes.','Ajouter le tofu et servir avec le riz.']}
+];
+
+/* ---------- état ---------- */
+const DEF={periods:[],cycleLen:28,periodLen:5,lutealLen:14};
+const S={profile:clone(DEF),logs:new Map(),recipes:new Map(),mode:'init',loaded:{p:false,l:false,r:false},ready:false,stale:false,slow:false,error:false,localOk:true,dl:null};
+let TODAY=todayIso();
+const UI={tab:'aujourdhui',sel:TODAY,draft:{},draftDate:null,dirty:false,gphase:'mens',gsym:'crampes',
+  rf:{q:'',tags:new Set(),phase:false,fav:false},open:new Set(),edit:null,confirmDel:null,pick:null,confirmWipe:false,importMsg:''};
+
+/* ---------- cycle ---------- */
+const starts=()=>S.profile.periods.slice().sort();
+function intervals(){const st=starts().map(dn);const o=[];for(let i=1;i<st.length;i++)o.push(st[i]-st[i-1]);return o;}
+function avgCycle(){const v=intervals().filter(x=>x>=18&&x<=60).slice(-6);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):clamp(S.profile.cycleLen,21,45);}
+function phaseRanges(len){
+  const pl=Math.max(2,Math.min(S.profile.periodLen,len-10));
+  const lut=clamp(S.profile.lutealLen,10,16);
+  let ov=len-lut;ov=Math.max(ov,pl+3);ov=Math.min(ov,len-2);
+  return {ov:ov,list:[{k:'mens',from:1,to:pl},{k:'foll',from:pl+1,to:ov-2},{k:'ovul',from:ov-1,to:ov+1},{k:'lut',from:ov+2,to:len}]};
+}
+function phaseOfDay(day,R){for(const p of R.list){if(day>=p.from&&day<=p.to)return p.k;}return 'lut';}
+function cycleInfo(iso){
+  const st=starts();if(!st.length)return null;
+  const d=dn(iso);let idx=-1;
+  for(let i=0;i<st.length;i++){if(dn(st[i])<=d)idx=i;}
+  if(idx<0)return null;
+  const start=dn(st[idx]);const next=idx<st.length-1?dn(st[idx+1]):null;
+  const len=Math.max(15,next?next-start:avgCycle());
+  const day=d-start+1;const R=phaseRanges(len);
+  return {idx:idx,start:start,next:next,len:len,day:day,R:R,phase:phaseOfDay(Math.min(day,len),R),late:(next===null&&day>len)?day-len:0};
+}
+
+/* ---------- journal : helpers ---------- */
+function hasContent(o){return !!(o&&(o.flow||(o.sym&&Object.keys(o.sym).length)||o.energy||o.mood||o.sleep!=null||o.temp!=null||o.mucus||(o.notes&&String(o.notes).trim())));}
+function effLog(date){return date===UI.draftDate?UI.draft:S.logs.get(date);}
+function allLogs(){const m=new Map(S.logs);if(UI.draftDate){if(hasContent(UI.draft))m.set(UI.draftDate,UI.draft);else m.delete(UI.draftDate);}return m;}
+function normalize(d){
+  if(d.sym){for(const k of Object.keys(d.sym)){if(!d.sym[k])delete d.sym[k];}if(!Object.keys(d.sym).length)delete d.sym;}
+  if(!d.notes||!String(d.notes).trim())delete d.notes;
+  return d;
+}
+
+/* ---------- stockage ---------- */
+let chain=Promise.resolve();let base=null,logsCol=null,recCol=null;
+function enqueue(fn){chain=chain.then(fn).catch(e=>{console.error(e);toast('Enregistrement impossible pour le moment. Réessaie dans un instant.');});return chain;}
+const LS_KEY='carnet-cycle-v1';
+function persistLocal(){try{localStorage.setItem(LS_KEY,JSON.stringify({profile:S.profile,logs:Object.fromEntries(S.logs),recipes:Object.fromEntries(S.recipes)}));S.localOk=true;}catch(e){S.localOk=false;}renderBanner();}
+function loadLocal(){try{const raw=localStorage.getItem(LS_KEY);if(raw){const o=JSON.parse(raw);S.profile=Object.assign(clone(DEF),o.profile||{});S.logs=new Map(Object.entries(o.logs||{}));S.recipes=new Map(Object.entries(o.recipes||{}));}}catch(e){}}
+const ops={
+  profile(){if(S.mode==='db'){const d=clone(S.profile);return enqueue(()=>base.set(d));}persistLocal();return Promise.resolve();},
+  log(date){const o=S.logs.get(date);if(S.mode==='db'){const ref=logsCol.doc(date);const d=o?clone(o):null;return enqueue(()=>d?ref.set(d):ref.delete());}persistLocal();return Promise.resolve();},
+  recipe(id){const o=S.recipes.get(id);if(S.mode==='db'){const ref=recCol.doc(id);const d=o?clone(o):null;return enqueue(()=>d?ref.set(d):ref.delete());}persistLocal();return Promise.resolve();}
+};
+const newId=()=>S.mode==='db'?recCol.doc().id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+async function saveFile(o){
+  const type=o.filename.endsWith('.csv')?'text/csv':'application/json';
+  const file=new File([o.data],o.filename,{type:type});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:o.filename});return;}
+  }catch(e){if(e&&e.name==='AbortError')return;}
+  const url=URL.createObjectURL(file);const a=document.createElement('a');
+  a.href=url;a.download=o.filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+async function initStore(){
+  S.mode='local';loadLocal();S.loaded={p:true,l:true,r:true};
+  S.dl={save:saveFile};
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+  checkReady();
+}
+function subscribe(){
+  const fail=e=>{console.error(e);S.error=true;renderBanner();};
+  const done=(k,snap)=>{if(!snap.metadata.fromCache)S.loaded[k]=true;checkReady();};
+  base.onSnapshot(snap=>{S.profile=Object.assign(clone(DEF),snap.exists?clone(snap.data()):{});if(!Array.isArray(S.profile.periods))S.profile.periods=[];done('p',snap);},fail);
+  logsCol.onSnapshot(qs=>{const m=new Map();qs.docs.forEach(d=>m.set(d.id,clone(d.data())));S.logs=m;done('l',qs);},fail);
+  recCol.onSnapshot(qs=>{const m=new Map();qs.docs.forEach(d=>m.set(d.id,clone(d.data())));S.recipes=m;done('r',qs);},fail);
+  setTimeout(()=>{if(!S.ready){S.stale=true;S.loaded={p:true,l:true,r:true};checkReady();}},10000);
+}
+function checkReady(){
+  const L=S.loaded;
+  if(L.p&&L.l&&L.r){
+    const first=!S.ready;S.ready=true;
+    if(first){UI.draft=clone(S.logs.get(UI.sel)||{});UI.draftDate=UI.sel;const i=cycleInfo(TODAY);UI.gphase=i?i.phase:'mens';renderAll();}
+    else{onData();}
+    renderBanner();
+  }
+}
+function onData(){
+  let rebuild=false;
+  if(!UI.dirty){const fresh=clone(S.logs.get(UI.sel)||{});if(JSON.stringify(fresh)!==JSON.stringify(UI.draft)){UI.draft=fresh;rebuild=true;}UI.draftDate=UI.sel;}
+  renderWheel();if(rebuild)renderJournal();renderPlate();renderRecipeList();renderStarters();renderTrends();renderHeader();
+}
+
+/* ---------- enregistrement du journal ---------- */
+let saveTimer=null;
+function setStatus(t){const e=$('#jstatus');if(e)e.textContent=t;}
+function touch(){UI.dirty=true;setStatus('Modifications en cours…');clearTimeout(saveTimer);saveTimer=setTimeout(flushDraft,700);renderWheel();renderPlate();}
+function flushDraft(){
+  clearTimeout(saveTimer);
+  const date=UI.draftDate;if(!date||!UI.dirty)return;
+  const d=normalize(clone(UI.draft));
+  if(hasContent(d))S.logs.set(date,d);else S.logs.delete(date);
+  UI.dirty=false;
+  const p=ops.log(date);
+  if(UI.draftDate===date)setStatus('Enregistrement…');
+  p.then(()=>{if(UI.draftDate===date&&!UI.dirty)setStatus('Enregistré');});
+}
+function selectDate(iso){
+  if(UI.dirty)flushDraft();
+  UI.sel=iso;UI.draft=clone(S.logs.get(iso)||{});UI.draftDate=iso;
+  renderWheel();renderJournal();renderPlate();
+}
+
+/* ---------- règles ---------- */
+function togglePeriod(date){
+  const p=S.profile.periods;const i=p.indexOf(date);
+  if(i>=0)p.splice(i,1);else{p.push(date);p.sort();}
+  ops.profile();
+}
+function addPeriod(date){if(!ISO.test(date))return false;if(!S.profile.periods.includes(date)){S.profile.periods.push(date);S.profile.periods.sort();ops.profile();}return true;}
+
+/* ---------- rendu : en-tête, bandeau, toast ---------- */
+function renderHeader(){
+  const i=S.ready?cycleInfo(TODAY):null;
+  $('#todayline').textContent=fmtLong(TODAY)+(i?' · jour '+i.day+' du cycle':'');
+}
+function renderBanner(){
+  const b=$('#banner');let t='';
+  if(S.error)t='Impossible de joindre le stockage. Tes dernières modifications risquent de ne pas être conservées.';
+  else if(S.mode==='local'&&!S.localOk)t='Le stockage de ce navigateur est indisponible : tes données seront perdues en quittant la page.';
+  else if(S.stale)t='La connexion est lente : les données affichées peuvent être incomplètes.';
+  else if(!S.ready&&S.slow)t='Connexion à ton carnet en cours…';
+  b.hidden=!t;b.textContent=t;
+}
+let toastTimer=null;
+function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{e.hidden=true;},4500);}
+
+/* ---------- roue ---------- */
+function pol(cx,cy,r,a){const t=(a-90)*Math.PI/180;return [cx+r*Math.cos(t),cy+r*Math.sin(t)];}
+function arc(cx,cy,r,a0,a1){const p0=pol(cx,cy,r,a0),p1=pol(cx,cy,r,a1);return 'M'+p0[0].toFixed(2)+' '+p0[1].toFixed(2)+'A'+r+' '+r+' 0 '+((a1-a0)>180?1:0)+' 1 '+p1[0].toFixed(2)+' '+p1[1].toFixed(2);}
+function relDays(n){return n===0?'aujourd’hui':n>0?'dans '+n+' j':'il y a '+(-n)+' j';}
+function renderWheel(){
+  const box=$('#wheelcard');
+  if(!S.ready){box.innerHTML='<p class="muted">Chargement de ton carnet…</p>';return;}
+  const info=cycleInfo(UI.sel);const tInfo=cycleInfo(TODAY);
+  const len=info?info.len:avgCycle();const R=info?info.R:phaseRanges(len);
+  const elapsed=info?Math.min(info.day,len):0;const ghost=!info;
+  const CX=170,CY=170,RAD=126,W=28,G=1.4;
+  let aria='Roue du cycle. ';
+  if(info)aria+='Jour '+info.day+' sur '+len+', '+PH[info.phase].long.toLowerCase()+'.';else aria+='Aucun cycle enregistré pour cette date.';
+  let svg='<svg viewBox="0 0 340 340" class="wheel" id="wheelsvg" role="img" aria-label="'+esc(aria)+'">';
+  svg+='<circle cx="'+CX+'" cy="'+CY+'" r="'+RAD+'" fill="none" stroke-width="'+W+'" style="stroke:var(--surface2)"/>';
+  for(const p of R.list){
+    const b0=p.from-1,b1=p.to;
+    const segs=ghost?[[b0,b1,.5]]:[[b0,Math.min(b1,elapsed),1],[Math.max(b0,elapsed),b1,.3]];
+    for(const s of segs){
+      if(s[1]<=s[0])continue;
+      const a0=s[0]/len*360+(s[0]===b0?G:0),a1=s[1]/len*360-(s[1]===b1?G:0);
+      if(a1<=a0)continue;
+      svg+='<path d="'+arc(CX,CY,RAD,a0,a1)+'" fill="none" stroke-width="'+W+'" style="stroke:var(--'+p.k+')" stroke-opacity="'+s[2]+'"/>';
+    }
+  }
+  if(info){
+    const todayN=dn(TODAY);
+    for(let d=1;d<=len;d++){
+      const a=(d-.5)/len*360;const q=pol(CX,CY,98,a);const dateN=info.start+d-1;const lg=effLog(di(dateN));
+      if(hasContent(lg)){const fl=!!lg.flow;svg+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+(fl?4.4:3.4)+'" style="fill:'+(fl?'var(--mens)':'var(--fg)')+'" fill-opacity="'+(fl?1:.6)+'"/>';}
+      else{svg+='<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+(dateN>todayN?1.1:1.7)+'" style="fill:var(--muted)" fill-opacity=".45"/>';}
+    }
+    for(const d of [1,7,14,21,28,35,42]){
+      if(d>len-1&&d!==1)continue;
+      const q=pol(CX,CY,RAD+W/2+13,(d-.5)/len*360);
+      svg+='<text x="'+q[0].toFixed(1)+'" y="'+q[1].toFixed(1)+'" text-anchor="middle" dominant-baseline="central" class="svgt">'+d+'</text>';
+    }
+    const mk=(day,kind)=>{
+      const q=pol(CX,CY,RAD,(Math.min(day,len)-.5)/len*360);
+      if(kind==='today'){const ph=phaseOfDay(Math.min(day,len),R);return '<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="13" stroke-width="3" style="fill:var(--surface);stroke:var(--fg)"/><circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="5" style="fill:var(--'+ph+')"/>';}
+      return '<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="13" fill="none" stroke-width="3.5" style="stroke:var(--accent)"/>';
+    };
+    if(tInfo&&tInfo.idx===info.idx)svg+=mk(tInfo.day,'today');
+    if(UI.sel!==TODAY)svg+=mk(info.day,'sel');
+  }
+  svg+='</svg>';
+  let center='';
+  const top=UI.sel===TODAY?'Aujourd’hui':fmtWd(UI.sel);
+  if(info){center='<span class="wc-top">'+esc(top)+'</span><span class="wc-big">'+info.day+'</span><span class="wc-unit">jour du cycle</span><span class="wc-phase"><i style="background:var(--'+info.phase+')"></i>'+esc(PH[info.phase].label)+'</span>'+(info.late?'<span class="wc-note">règles en retard de '+info.late+' j</span>':'');}
+  else{center='<span class="wc-top">'+esc(top)+'</span><span class="wc-unit" style="font-size:15px;margin-top:4px">'+(S.profile.periods.length?'Avant ton premier cycle noté':'Ton cycle apparaîtra ici')+'</span>';}
+  let html='<div class="wheel-wrap">'+svg+'<div class="wc">'+center+'</div></div>';
+  html+='<ul class="legend">'+R.list.map(p=>'<li><i class="dot" style="background:var(--'+p.k+')"></i>'+esc(PH[p.k].label)+'<span class="rng">J'+p.from+(p.to>p.from?'–'+p.to:'')+'</span></li>').join('')+'</ul>';
+  if(info){html+='<div class="ringkey"><span><i class="dot" style="background:var(--mens);width:8px;height:8px"></i>règles notées</span><span><i class="dot" style="background:var(--fg);opacity:.6;width:7px;height:7px"></i>symptômes notés</span><span>Touche la roue pour ouvrir un jour</span></div>';}
+  if(S.profile.periods.length&&tInfo){
+    const nextN=tInfo.start+tInfo.len;const diff=nextN-dn(TODAY);
+    const ovN=tInfo.start+tInfo.R.ov-1;const ivs=intervals().filter(x=>x>=18&&x<=60);
+    html+='<div class="facts">'+
+      '<div class="fact"><b>≈ '+esc(fmtShort(di(nextN)))+'</b><span>'+(diff>0?'prochaines règles, dans '+diff+' j':diff===0?'règles attendues aujourd’hui':'règles en retard de '+(-diff)+' j')+'</span></div>'+
+      '<div class="fact"><b>≈ '+esc(fmtShort(di(ovN)))+'</b><span>ovulation estimée, '+relDays(ovN-dn(TODAY))+'</span></div>'+
+      '<div class="fact"><b>'+avgCycle()+' jours</b><span>'+(ivs.length?'cycle moyen sur '+Math.min(6,ivs.length)+' cycle'+(Math.min(6,ivs.length)>1?'s':''):'valeur par défaut')+'</span></div></div>';
+    html+='<p class="tiny muted" style="margin:10px 0 0">Les dates sont des estimations à partir de tes cycles passés. Elles ne remplacent pas une contraception.</p>';
+  }
+  if(!S.profile.periods.length){
+    html+='<div class="onboard"><h3>Par où commencer ?</h3><p class="small muted">Indique le premier jour de tes dernières règles. La roue se construit à partir de là, et tu pourras corriger les dates dans l’onglet Suivi.</p><div class="row"><label class="sr" for="first-date">Premier jour de tes dernières règles</label><input type="date" id="first-date" value="'+TODAY+'" max="'+TODAY+'"><button class="btn primary" type="button" data-w="first">Commencer</button></div></div>';
+  }
+  box.innerHTML=html;
+}
+
+/* ---------- journal ---------- */
+function symAria(id,l){return SYM_LABEL[id]+(l?', intensité '+l+' sur 3':', non noté');}
+function renderJournal(){
+  const el=$('#journal');
+  if(!S.ready){el.innerHTML='<p class="muted">Chargement…</p>';return;}
+  const sel=UI.sel;const info=cycleInfo(sel);const future=dn(sel)>dn(TODAY);
+  const isStart=S.profile.periods.includes(sel);
+  let h='<h2 class="jtitle">Journal du jour</h2>';
+  h+='<div class="jhead"><button class="icon-btn" type="button" data-j="prev" aria-label="Jour précédent">‹</button><div style="flex:1 1 150px"><label class="sr" for="jdate">Date</label><input type="date" id="jdate" value="'+sel+'" style="width:100%"></div><button class="icon-btn" type="button" data-j="next" aria-label="Jour suivant">›</button>'+(sel!==TODAY?'<button class="btn small" type="button" data-j="today">Aujourd’hui</button>':'')+'</div>';
+  h+='<p class="small" style="margin:0 0 4px"><b>'+esc(fmtLong(sel))+'</b></p>';
+  h+='<p class="small muted" style="margin:0">'+(info?'Jour '+info.day+' du cycle · '+esc(PH[info.phase].long):'Pas de cycle en cours à cette date')+'</p>';
+  if(future){h+='<p class="note" style="margin-top:14px">Ce jour n’est pas encore arrivé. Tu pourras le remplir le moment venu.</p>';el.innerHTML=h;return;}
+  const d=UI.draft;const sym=d.sym||{};
+  h+='<div style="margin-top:14px"><button class="btn" type="button" id="btn-period" data-j="period" aria-pressed="'+isStart+'">'+(isStart?'Début des règles noté ce jour':'Les règles commencent ce jour')+'</button></div>';
+  h+='<fieldset><legend>Flux</legend><div class="chips" role="group" aria-label="Flux">'+FLOWS.map(f=>'<button type="button" class="chip" data-flow="'+f[0]+'" aria-pressed="'+(d.flow===f[0])+'">'+f[1]+'</button>').join('')+'</div></fieldset>';
+  h+='<fieldset><legend>Symptômes</legend><p class="tiny muted" style="margin:0 0 10px">Touche pour noter, touche encore pour augmenter l’intensité (●, ●●, ●●●), puis une dernière fois pour retirer.</p>';
+  for(const g of SYM_GROUPS){
+    h+='<p class="tiny muted" style="margin:10px 0 6px">'+g.t+'</p><div class="chips">'+g.items.map(it=>{const l=sym[it[0]]||0;return '<button type="button" class="chip" data-sym="'+it[0]+'" data-level="'+l+'" aria-pressed="'+(l>0)+'" aria-label="'+esc(symAria(it[0],l))+'">'+esc(it[1])+'<span class="dots" aria-hidden="true"></span></button>';}).join('')+'</div>';
+  }
+  h+='</fieldset>';
+  const scale=(key,label,lo,hi)=>'<fieldset><legend>'+label+'</legend><div class="chips" role="group" aria-label="'+label+'"><span class="tiny muted" style="align-self:center">'+lo+'</span>'+[1,2,3,4,5].map(v=>'<button type="button" class="chip sq" data-scale="'+key+'" data-v="'+v+'" aria-pressed="'+(d[key]===v)+'">'+v+'</button>').join('')+'<span class="tiny muted" style="align-self:center">'+hi+'</span></div></fieldset>';
+  h+=scale('energy','Énergie','basse','haute')+scale('mood','Humeur','basse','haute');
+  h+='<fieldset><legend>Corps</legend><div class="row" style="align-items:flex-end;gap:14px"><div class="fld"><label for="sleep">Sommeil (heures)</label><input type="number" id="sleep" inputmode="decimal" step="0.5" min="0" max="16"></div><div class="fld"><label for="temp">Température au réveil (°C)</label><input type="number" id="temp" inputmode="decimal" step="0.01" min="34" max="42"></div></div></fieldset>';
+  h+='<fieldset><legend>Glaire cervicale</legend><div class="chips" role="group" aria-label="Glaire cervicale">'+MUCUS.map(m=>'<button type="button" class="chip" data-mucus="'+m[0]+'" aria-pressed="'+(d.mucus===m[0])+'">'+m[1]+'</button>').join('')+'</div><p class="tiny muted" style="margin:8px 0 0">Une glaire filante et abondante accompagne souvent l’ovulation. La température grimpe d’environ 0,2 à 0,5 °C après.</p></fieldset>';
+  h+='<fieldset><legend>Notes</legend><label class="sr" for="notes">Notes</label><textarea id="notes" rows="3" placeholder="Ce que tu as mangé, ce que tu as ressenti…"></textarea></fieldset>';
+  h+='<p class="status" id="jstatus" role="status" aria-live="polite"></p>';
+  el.innerHTML=h;
+  if(d.sleep!=null)$('#sleep').value=d.sleep;
+  if(d.temp!=null)$('#temp').value=d.temp;
+  if(d.notes)$('#notes').value=d.notes;
+}
+function bindJournal(){
+  const el=$('#journal');
+  el.addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b||!el.contains(b))return;
+    const d=UI.draft;
+    if(b.dataset.j){
+      const a=b.dataset.j;
+      if(a==='prev')selectDate(di(dn(UI.sel)-1));
+      else if(a==='next')selectDate(di(dn(UI.sel)+1));
+      else if(a==='today')selectDate(TODAY);
+      else if(a==='period'){if(UI.dirty)flushDraft();togglePeriod(UI.sel);renderWheel();renderJournal();renderPlate();renderTrends();renderHeader();const nb=$('#btn-period');if(nb)nb.focus();}
+      return;
+    }
+    if(b.dataset.flow){const k=b.dataset.flow;if(d.flow===k)delete d.flow;else d.flow=k;$$('[data-flow]',el).forEach(x=>x.setAttribute('aria-pressed',String(d.flow===x.dataset.flow)));touch();return;}
+    if(b.dataset.mucus){const k=b.dataset.mucus;if(d.mucus===k)delete d.mucus;else d.mucus=k;$$('[data-mucus]',el).forEach(x=>x.setAttribute('aria-pressed',String(d.mucus===x.dataset.mucus)));touch();return;}
+    if(b.dataset.scale){const k=b.dataset.scale,v=Number(b.dataset.v);if(d[k]===v)delete d[k];else d[k]=v;$$('[data-scale="'+k+'"]',el).forEach(x=>x.setAttribute('aria-pressed',String(d[k]===Number(x.dataset.v))));touch();return;}
+    if(b.dataset.sym){
+      const id=b.dataset.sym;d.sym=d.sym||{};const next=((d.sym[id]||0)+1)%4;
+      if(next)d.sym[id]=next;else delete d.sym[id];
+      b.dataset.level=String(next);b.setAttribute('aria-pressed',String(next>0));b.setAttribute('aria-label',symAria(id,next));touch();return;
+    }
+  });
+  el.addEventListener('input',e=>{
+    const t=e.target;const d=UI.draft;
+    if(t.id==='sleep'){const v=parseFloat(t.value);if(isNaN(v)||v<0||v>24)delete d.sleep;else d.sleep=v;touch();}
+    else if(t.id==='temp'){const v=parseFloat(t.value);if(isNaN(v)||v<33||v>42)delete d.temp;else d.temp=v;touch();}
+    else if(t.id==='notes'){d.notes=t.value;touch();}
+  });
+  el.addEventListener('change',e=>{if(e.target.id==='jdate'&&ISO.test(e.target.value))selectDate(e.target.value);});
+}
+
+/* ---------- assiette du jour ---------- */
+function foodList(items,cls){
+  return '<ul class="plist '+cls+'">'+items.map(it=>{const n=typeof it==='string'?it:it[0];const w=typeof it==='string'?'':it[1];return '<li>'+esc(n)+(w?'<span class="why">'+esc(w)+'</span>':'')+'</li>';}).join('')+'</ul>';
+}
+function suggestFor(phase){
+  const mine=Array.from(S.recipes.entries()).filter(e=>!phase||(e[1].phases||[]).includes(phase));
+  if(mine.length){const m=mine[dn(TODAY)%mine.length];return {id:m[0],title:m[1].title,time:m[1].time};}
+  const st=STARTERS.filter(s=>!phase||s.phases.includes(phase));
+  if(st.length){const s=st[dn(TODAY)%st.length];return {starter:true,title:s.title,time:s.time};}
+  return null;
+}
+function renderPlate(){
+  const el=$('#plate');
+  if(!S.ready){el.innerHTML='';return;}
+  const info=cycleInfo(UI.sel);
+  if(!info){el.innerHTML='<h2>Dans l’assiette</h2><p class="muted">Dès que tu as indiqué le début de tes règles, tu retrouves ici les aliments utiles à ta phase du cycle. Le guide complet est déjà disponible.</p><button class="btn" type="button" data-go="assiette">Ouvrir le guide</button>';return;}
+  const P=PHASE_FOOD[info.phase];const lg=effLog(UI.sel)||{};
+  const keys=Array.from(new Set(Object.keys(lg.sym||{}).map(k=>SYM_FOOD[k]).filter(Boolean)));
+  let h='<div class="plate-head"><h2 style="margin:0">Dans l’assiette</h2><span class="phasetag"><i class="dot" style="background:var(--'+info.phase+')"></i>'+esc(PH[info.phase].long)+'</span></div>';
+  h+='<p class="small muted" style="margin:8px 0 14px">'+esc(P.focus)+'</p>';
+  h+='<div class="two"><div><h3>À privilégier</h3>'+foodList(P.priv.slice(0,5),'')+'</div><div><h3>À limiter</h3>'+foodList(P.lim.slice(0,4).filter(x=>x[1]!==''||true),'lim')+'</div></div>';
+  if(keys.length){h+='<div class="sympick"><b>Pour tes symptômes du jour</b><ul>'+keys.map(k=>'<li><b>'+esc(SYM_GUIDE[k].title)+'</b> : '+esc(SYM_GUIDE[k].quick)+'</li>').join('')+'</ul></div>';}
+  const s=suggestFor(info.phase);
+  h+='<div class="idea"><span>'+(s?'<b>Idée repas</b> · '+esc(s.title)+(s.time?' · '+Number(s.time)+' min':''):'<span class="muted">Ajoute des recettes pour avoir des idées ici.</span>')+'</span><span class="row"><button class="btn small" type="button" data-go="assiette">Guide complet</button><button class="btn small" type="button" data-go="recettes" data-phase="1"'+(s&&s.id?' data-open="'+esc(s.id)+'"':'')+'>Recettes pour cette phase</button></span></div>';
+  el.innerHTML=h;
+}
+
+/* ---------- guide alimentaire ---------- */
+function renderGuide(){
+  $('#g-phases').innerHTML=PK.map(k=>'<button type="button" class="chip" data-gphase="'+k+'" aria-pressed="'+(UI.gphase===k)+'"><i class="dot" style="background:var(--'+k+')"></i>'+esc(PH[k].label)+'</button>').join('');
+  const P=PHASE_FOOD[UI.gphase];
+  $('#g-phase-body').innerHTML='<p>'+esc(P.focus)+'</p><div class="two"><div><h3>À privilégier</h3>'+foodList(P.priv,'')+'</div><div><h3>À limiter</h3>'+foodList(P.lim,'lim')+'</div></div>';
+  $('#g-syms').innerHTML=Object.keys(SYM_GUIDE).map(k=>'<button type="button" class="chip" data-gsym="'+k+'" aria-pressed="'+(UI.gsym===k)+'">'+esc(SYM_GUIDE[k].title)+'</button>').join('');
+  const G=SYM_GUIDE[UI.gsym];
+  $('#g-sym-body').innerHTML='<p>'+esc(G.quick)+'</p><div class="two"><div><h3>À privilégier</h3>'+foodList(G.priv,'')+'</div><div><h3>À limiter</h3>'+foodList(G.lim,'lim')+'</div></div><p class="small muted" style="margin-top:14px">'+G.tips.map(esc).join('<br>')+'</p>';
+}
+function buildGuideStatic(){
+  $('#g-veg').innerHTML=VEG.map(v=>'<div class="vcard"><h3>'+esc(v[0])+'</h3><p>'+esc(v[1])+'</p></div>').join('');
+  $('#g-consult').innerHTML='<h2>Quand en parler à un médecin</h2><p class="small muted">Ton journal et l’export dans l’onglet Suivi t’aideront à décrire ce que tu observes. Parle-en si tu as :</p><ul>'+CONSULT.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul>';
+}
+
+/* ---------- recettes ---------- */
+function sanitizeRecipe(o){
+  const arr=a=>Array.isArray(a)?a.map(x=>String(x).trim()).filter(Boolean).slice(0,80):[];
+  const r={title:String(o.title||'').trim().slice(0,160),tags:arr(o.tags).filter(t=>RTAGS.includes(t)),phases:arr(o.phases).filter(p=>PK.includes(p)),ingredients:arr(o.ingredients),steps:arr(o.steps),notes:String(o.notes||'').slice(0,2000),fav:!!o.fav,createdAt:Number(o.createdAt)||Date.now()};
+  const t=Number(o.time);if(t>0&&t<1000)r.time=Math.round(t);
+  const s=Number(o.servings);if(s>0&&s<100)r.servings=Math.round(s);
+  return r;
+}
+function buildRecipesStatic(){
+  $('#rf-tags').innerHTML=RTAGS.map(t=>'<button type="button" class="chip" data-rtag="'+esc(t)+'" aria-pressed="false">'+esc(t)+'</button>').join('')+'<button type="button" class="chip" id="rf-phase" aria-pressed="false">Adaptées à ma phase</button><button type="button" class="chip" id="rf-fav" aria-pressed="false">Favorites</button>';
+}
+function recipeMatches(r){
+  const f=UI.rf;
+  if(f.q){const q=f.q.toLowerCase();const hay=(r.title+' '+(r.ingredients||[]).join(' ')).toLowerCase();if(!hay.includes(q))return false;}
+  for(const t of f.tags){if(!(r.tags||[]).includes(t))return false;}
+  if(f.fav&&!r.fav)return false;
+  if(f.phase){const i=cycleInfo(TODAY);if(i&&!(r.phases||[]).includes(i.phase))return false;}
+  return true;
+}
+function filteredRecipes(){return Array.from(S.recipes.entries()).filter(e=>recipeMatches(e[1])).sort((a,b)=>(b[1].fav?1:0)-(a[1].fav?1:0)||String(a[1].title).localeCompare(String(b[1].title),'fr'));}
+function recipeCard(id,r){
+  const open=UI.open.has(id);const conf=UI.confirmDel===id;
+  const dots=(r.phases||[]).map(p=>'<i style="background:var(--'+p+')" title="'+esc(PH[p]?PH[p].label:'')+'"></i>').join('');
+  const meta=[r.time?Number(r.time)+' min':'',r.servings?Number(r.servings)+' portion'+(r.servings>1?'s':''):''].filter(Boolean).join(' · ');
+  return '<article class="rcard'+(UI.pick===id?' pick':'')+'" id="r-'+esc(id)+'"><details data-rid="'+esc(id)+'"'+(open?' open':'')+'><summary><span class="rt">'+(r.fav?'★ ':'')+esc(r.title)+'</span><span class="rm">'+esc(meta)+(dots?'<span class="phdots" aria-label="Phases conseillées">'+dots+'</span>':'')+'</span></summary><div class="rbody">'+
+    ((r.tags||[]).length?'<div class="tags">'+r.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
+    ((r.ingredients||[]).length?'<h3>Ingrédients</h3><ul>'+r.ingredients.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul>':'')+
+    ((r.steps||[]).length?'<h3>Préparation</h3><ol>'+r.steps.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ol>':'')+
+    (r.notes?'<h3>Notes</h3><p style="white-space:pre-wrap">'+esc(r.notes)+'</p>':'')+
+    '<div class="ractions"><button class="btn small" type="button" data-ra="fav" data-id="'+esc(id)+'" aria-pressed="'+(!!r.fav)+'">'+(r.fav?'Retirer des favorites':'Mettre en favorite')+'</button><button class="btn small" type="button" data-ra="edit" data-id="'+esc(id)+'">Modifier</button><button class="btn small warn" type="button" data-ra="del" data-id="'+esc(id)+'">'+(conf?'Confirmer la suppression':'Supprimer')+'</button></div></div></details></article>';
+}
+function renderRecipeList(){
+  const el=$('#r-list');if(!S.ready){el.innerHTML='';return;}
+  $$('[data-rtag]').forEach(b=>b.setAttribute('aria-pressed',String(UI.rf.tags.has(b.dataset.rtag))));
+  $('#rf-phase').setAttribute('aria-pressed',String(UI.rf.phase));$('#rf-fav').setAttribute('aria-pressed',String(UI.rf.fav));
+  const list=filteredRecipes();
+  if(!S.recipes.size){el.innerHTML='<div class="card empty"><h2>Ta bibliothèque est vide</h2><p>Ajoute tes recettes végétariennes ici pour te décider vite. Tu peux aussi partir des idées de départ plus bas.</p></div>';return;}
+  if(!list.length){el.innerHTML='<div class="card empty">Aucune recette ne correspond à ces filtres.</div>';return;}
+  let note='';
+  if(UI.rf.phase&&!cycleInfo(TODAY))note='<p class="small muted">Indique le début de tes règles pour filtrer par phase.</p>';
+  el.innerHTML=note+'<div class="rlist">'+list.map(e=>recipeCard(e[0],e[1])).join('')+'</div>';
+}
+function renderStarters(){
+  const el=$('#r-starters');if(!S.ready){el.innerHTML='';return;}
+  const have=new Set(Array.from(S.recipes.values()).map(r=>String(r.title).toLowerCase()));
+  const items=STARTERS.map((s,i)=>[s,i]).filter(x=>!have.has(x[0].title.toLowerCase()));
+  if(!items.length){el.hidden=true;return;}
+  el.hidden=false;
+  el.innerHTML='<details class="plain"'+(S.recipes.size?'':' open')+'><summary>Idées de départ</summary><p class="small muted">Des recettes végétariennes pensées autour du fer, du magnésium et des oméga-3. Ajoute celles qui te plaisent à ta bibliothèque, puis modifie-les à ton goût.</p><div class="starters">'+items.map(x=>'<div class="starter"><div><b>'+esc(x[0].title)+'</b><div class="tiny muted">'+Number(x[0].time)+' min · '+esc(x[0].tags.join(', '))+'</div></div><button class="btn small" type="button" data-st="'+x[1]+'">Ajouter</button></div>').join('')+'</div></details>';
+}
+function openEditor(id){
+  const r=id&&S.recipes.get(id)?S.recipes.get(id):null;
+  UI.edit={id:id||null,tags:new Set(r?r.tags:[]),phases:new Set(r?r.phases:[])};
+  const el=$('#r-editor');el.hidden=false;
+  el.innerHTML='<h2>'+(r?'Modifier la recette':'Nouvelle recette')+'</h2>'+
+   '<div class="row" style="align-items:flex-end;gap:12px"><div class="fld" style="flex:1 1 220px"><label for="re-t">Nom</label><input type="text" id="re-t" maxlength="160" style="width:100%"></div><div class="fld"><label for="re-time">Temps (min)</label><input type="number" id="re-time" min="1" max="999" inputmode="numeric"></div><div class="fld"><label for="re-serv">Portions</label><input type="number" id="re-serv" min="1" max="99" inputmode="numeric"></div></div>'+
+   '<fieldset><legend>Atouts</legend><div class="chips">'+RTAGS.map(t=>'<button type="button" class="chip" data-etag="'+esc(t)+'" aria-pressed="'+UI.edit.tags.has(t)+'">'+esc(t)+'</button>').join('')+'</div></fieldset>'+
+   '<fieldset><legend>Phases où elle convient</legend><div class="chips">'+PK.map(k=>'<button type="button" class="chip" data-ephase="'+k+'" aria-pressed="'+UI.edit.phases.has(k)+'"><i class="dot" style="background:var(--'+k+')"></i>'+esc(PH[k].label)+'</button>').join('')+'</div></fieldset>'+
+   '<fieldset><legend>Ingrédients (un par ligne)</legend><label class="sr" for="re-ing">Ingrédients</label><textarea id="re-ing" rows="6"></textarea></fieldset>'+
+   '<fieldset><legend>Préparation (une étape par ligne)</legend><label class="sr" for="re-steps">Préparation</label><textarea id="re-steps" rows="5"></textarea></fieldset>'+
+   '<fieldset><legend>Notes ou source</legend><label class="sr" for="re-notes">Notes</label><textarea id="re-notes" rows="2"></textarea></fieldset>'+
+   '<p class="err" id="re-err" role="alert" hidden></p>'+
+   '<div class="row" style="margin-top:16px"><button class="btn primary" type="button" data-re="save">Enregistrer</button><button class="btn" type="button" data-re="cancel">Annuler</button></div>';
+  if(r){$('#re-t').value=r.title||'';$('#re-time').value=r.time||'';$('#re-serv').value=r.servings||'';$('#re-ing').value=(r.ingredients||[]).join('\n');$('#re-steps').value=(r.steps||[]).join('\n');$('#re-notes').value=r.notes||'';}
+  el.scrollIntoView({block:'start',behavior:'smooth'});
+  $('#re-t').focus({preventScroll:true});
+}
+function saveEditor(){
+  const title=$('#re-t').value.trim();
+  if(!title){const e=$('#re-err');e.textContent='Donne un nom à ta recette.';e.hidden=false;$('#re-t').focus();return;}
+  const lines=v=>v.split('\n').map(s=>s.trim()).filter(Boolean);
+  const old=UI.edit.id?S.recipes.get(UI.edit.id):null;
+  const r=sanitizeRecipe({title:title,time:$('#re-time').value,servings:$('#re-serv').value,tags:Array.from(UI.edit.tags),phases:Array.from(UI.edit.phases),ingredients:lines($('#re-ing').value),steps:lines($('#re-steps').value).map(s=>s.replace(/^\d+[.)]\s*/,'')),notes:$('#re-notes').value.trim(),fav:old?old.fav:false,createdAt:old?old.createdAt:Date.now()});
+  const id=UI.edit.id||newId();
+  S.recipes.set(id,r);UI.open.add(id);ops.recipe(id);
+  closeEditor();renderRecipeList();renderStarters();renderPlate();toast('Recette enregistrée');
+}
+function closeEditor(){UI.edit=null;const el=$('#r-editor');el.hidden=true;el.innerHTML='';}
+function bindRecipes(){
+  $('#rf-q').addEventListener('input',e=>{UI.rf.q=e.target.value.trim();renderRecipeList();});
+  $('#panel-recettes').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.rtag){const t=b.dataset.rtag;if(UI.rf.tags.has(t))UI.rf.tags.delete(t);else UI.rf.tags.add(t);renderRecipeList();return;}
+    if(b.id==='rf-phase'){UI.rf.phase=!UI.rf.phase;renderRecipeList();return;}
+    if(b.id==='rf-fav'){UI.rf.fav=!UI.rf.fav;renderRecipeList();return;}
+    if(b.id==='rf-new'){openEditor(null);return;}
+    if(b.id==='rf-pick'){
+      const list=filteredRecipes();
+      if(!list.length){toast(S.recipes.size?'Aucune recette ne correspond aux filtres.':'Ajoute d’abord quelques recettes.');return;}
+      let c=list[Math.floor(Math.random()*list.length)];if(list.length>1&&c[0]===UI.pick)c=list[(list.findIndex(x=>x[0]===c[0])+1)%list.length];
+      UI.pick=c[0];UI.open.add(c[0]);renderRecipeList();const n=$('#r-'+CSS.escape(c[0]));if(n)n.scrollIntoView({block:'center',behavior:'smooth'});return;
+    }
+    if(b.dataset.ra){
+      const id=b.dataset.id;const r=S.recipes.get(id);if(!r)return;
+      if(b.dataset.ra==='fav'){r.fav=!r.fav;ops.recipe(id);renderRecipeList();}
+      else if(b.dataset.ra==='edit'){openEditor(id);}
+      else if(b.dataset.ra==='del'){
+        if(UI.confirmDel===id){S.recipes.delete(id);UI.open.delete(id);UI.confirmDel=null;ops.recipe(id);renderRecipeList();renderStarters();toast('Recette supprimée');}
+        else{UI.confirmDel=id;renderRecipeList();setTimeout(()=>{if(UI.confirmDel===id){UI.confirmDel=null;renderRecipeList();}},4000);}
+      }
+      return;
+    }
+    if(b.dataset.st){
+      const s=STARTERS[Number(b.dataset.st)];if(!s)return;
+      const id=newId();S.recipes.set(id,sanitizeRecipe(s));ops.recipe(id);renderRecipeList();renderStarters();renderPlate();toast('Ajoutée à tes recettes');return;
+    }
+    if(b.dataset.etag){const t=b.dataset.etag;if(UI.edit.tags.has(t))UI.edit.tags.delete(t);else UI.edit.tags.add(t);b.setAttribute('aria-pressed',String(UI.edit.tags.has(t)));return;}
+    if(b.dataset.ephase){const t=b.dataset.ephase;if(UI.edit.phases.has(t))UI.edit.phases.delete(t);else UI.edit.phases.add(t);b.setAttribute('aria-pressed',String(UI.edit.phases.has(t)));return;}
+    if(b.dataset.re==='save'){saveEditor();return;}
+    if(b.dataset.re==='cancel'){closeEditor();return;}
+  });
+  $('#r-list').addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.rid){if(d.open)UI.open.add(d.dataset.rid);else UI.open.delete(d.dataset.rid);}},true);
+}
+
+/* ---------- suivi ---------- */
+function statsByPhase(){
+  const out={};PK.forEach(k=>{out[k]={days:0,sym:{},e:[],m:[]};});
+  allLogs().forEach((lg,date)=>{
+    const i=cycleInfo(date);if(!i)return;const o=out[i.phase];o.days++;
+    Object.keys(lg.sym||{}).forEach(s=>{o.sym[s]=(o.sym[s]||0)+1;});
+    if(lg.energy)o.e.push(lg.energy);if(lg.mood)o.m.push(lg.mood);
+  });
+  return out;
+}
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function chartCycles(){
+  const iv=intervals().slice(-12);if(!iv.length)return '';
+  const W=320,H=150,L=30,B=22,T=16;const mx=Math.max(42,Math.max.apply(null,iv)+2);
+  const y=v=>H-B-(v/mx)*(H-B-T);const slot=(W-L-8)/iv.length;const bw=Math.min(24,slot-6);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Durée de tes derniers cycles en jours">';
+  [0,14,28,42].filter(v=>v<=mx).forEach(v=>{s+='<line x1="'+L+'" x2="'+(W-4)+'" y1="'+y(v)+'" y2="'+y(v)+'" style="stroke:var(--line)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end" class="svgt">'+v+'</text>';});
+  iv.forEach((v,i)=>{const x=L+i*slot+(slot-bw)/2;const out=v<21||v>35;s+='<rect x="'+x.toFixed(1)+'" y="'+y(v).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(H-B-y(v)).toFixed(1)+'" rx="3" style="fill:'+(out?'var(--ovul)':'var(--accent)')+'"/><text x="'+(x+bw/2).toFixed(1)+'" y="'+(y(v)-4).toFixed(1)+'" text-anchor="middle" class="svgt">'+v+'</text>';});
+  const a=avg(iv);s+='<line x1="'+L+'" x2="'+(W-4)+'" y1="'+y(a).toFixed(1)+'" y2="'+y(a).toFixed(1)+'" stroke-dasharray="4 4" style="stroke:var(--fg)" stroke-opacity=".5"/>';
+  return s+'</svg>';
+}
+function chartTemp(){
+  const info=cycleInfo(UI.sel);if(!info)return '';
+  const pts=[];const lastDay=Math.min(info.day,info.len+5);const lg=allLogs();
+  for(let d=1;d<=lastDay;d++){const l=lg.get(di(info.start+d-1));if(l&&l.temp!=null)pts.push([d,l.temp]);}
+  if(pts.length<3)return '';
+  const W=320,H=170,L=38,B=22,T=10,R=8;const xs=Math.max(info.len,lastDay);
+  const lo=Math.floor((Math.min.apply(null,pts.map(p=>p[1]))-.1)*10)/10,hi=Math.ceil((Math.max.apply(null,pts.map(p=>p[1]))+.1)*10)/10;
+  const x=d=>L+((d-.5)/xs)*(W-L-R);const y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+  let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Courbe de température au réveil sur le cycle">';
+  info.R.list.forEach(p=>{s+='<rect x="'+x(p.from-.5).toFixed(1)+'" y="'+T+'" width="'+(x(p.to+.5)-x(p.from-.5)).toFixed(1)+'" height="'+(H-T-B)+'" style="fill:var(--'+p.k+')" fill-opacity=".13"/>';});
+  [lo,(lo+hi)/2,hi].forEach(v=>{s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v).toFixed(1)+'" y2="'+y(v).toFixed(1)+'" style="stroke:var(--line)"/><text x="'+(L-5)+'" y="'+(y(v)+4).toFixed(1)+'" text-anchor="end" class="svgt">'+v.toFixed(2)+'</text>';});
+  for(let d=1;d<=xs;d+=7){s+='<text x="'+x(d).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" class="svgt">J'+d+'</text>';}
+  s+='<polyline fill="none" stroke-width="2" style="stroke:var(--accent)" points="'+pts.map(p=>x(p[0]).toFixed(1)+','+y(p[1]).toFixed(1)).join(' ')+'"/>';
+  pts.forEach(p=>{s+='<circle cx="'+x(p[0]).toFixed(1)+'" cy="'+y(p[1]).toFixed(1)+'" r="3.2" style="fill:var(--accent)"/>';});
+  return s+'</svg>';
+}
+function avgPeriodLen(){
+  const lg=allLogs();const st=starts();const out=[];
+  st.forEach(s=>{let n=0;for(let d=0;d<12;d++){const l=lg.get(di(dn(s)+d));if(l&&l.flow&&l.flow!=='spot')n++;else if(d>0)break;}if(n>0)out.push(n);});
+  return out.length?Math.round(avg(out)*10)/10:null;
+}
+function renderTrends(){
+  const el=$('#trends');if(!S.ready){el.innerHTML='';return;}
+  const st=starts();const ivs=intervals();const stats=statsByPhase();
+  let h='';
+  /* cycles */
+  h+='<div class="card"><h2>Tes cycles</h2>';
+  if(!ivs.length){h+='<p class="muted">Dès que deux débuts de règles sont notés, la durée de tes cycles s’affiche ici.</p>';}
+  else{
+    const a=Math.round(avg(ivs.slice(-6))*10)/10;const pl=avgPeriodLen();
+    h+='<p>Cycle moyen : <b>'+String(a).replace('.',',')+' jours</b>'+(pl?' · règles : <b>'+String(pl).replace('.',',')+' jours</b> en moyenne':'')+'.</p><div class="chartbox">'+chartCycles()+'</div><p class="tiny muted">Barres ambre : cycle hors de 21 à 35 jours. Un cycle isolé n’a rien d’inquiétant, c’est la répétition qui mérite d’en parler à un médecin. Trait pointillé : moyenne.</p>';
+  }
+  h+='</div>';
+  /* temperature */
+  const tc=chartTemp();
+  h+='<div class="card"><h2>Température au réveil</h2>'+(tc?'<p class="small muted">Cycle affiché dans la roue. Une hausse durable après l’ovulation est normale.</p><div class="chartbox">'+tc+'</div>':'<p class="muted">Note ta température au réveil dans le journal (au moins trois jours dans un même cycle) pour voir ta courbe ici.</p>')+'</div>';
+  /* symptoms by phase */
+  const symIds=Object.keys(SYM_LABEL).filter(k=>PK.some(p=>stats[p].sym[k]));
+  h+='<div class="card"><h2>Symptômes par phase</h2>';
+  if(!symIds.length){h+='<p class="muted">Note tes symptômes dans le journal. Après un ou deux cycles, tu verras à quelle phase chacun revient le plus souvent.</p>';}
+  else{
+    h+='<p class="small muted">Part des jours notés de chaque phase où le symptôme est présent.</p><div class="tblwrap"><table class="tbl"><thead><tr><th scope="col">Symptôme</th>'+PK.map(k=>'<th scope="col"><i class="dot" style="background:var(--'+k+')"></i> '+esc(PH[k].label)+'</th>').join('')+'</tr></thead><tbody>';
+    symIds.sort((a,b)=>PK.reduce((s,p)=>s+(stats[p].sym[b]||0),0)-PK.reduce((s,p)=>s+(stats[p].sym[a]||0),0)).forEach(k=>{
+      h+='<tr><th scope="row" style="text-align:left;font-weight:500">'+esc(SYM_LABEL[k])+'</th>'+PK.map(p=>{const n=stats[p].sym[k]||0,t=stats[p].days;if(!t)return '<td class="muted">·</td>';const pc=Math.round(n/t*100);return '<td class="heat" title="'+n+' jour(s) sur '+t+'" style="background:color-mix(in srgb,var(--accent) '+Math.round(pc*.55)+'%,var(--surface))">'+pc+' %</td>';}).join('')+'</tr>';
+    });
+    h+='<tr><th scope="row" style="text-align:left;font-weight:500" class="muted">Jours notés</th>'+PK.map(p=>'<td class="muted">'+stats[p].days+'</td>').join('')+'</tr></tbody></table></div>';
+  }
+  h+='</div>';
+  /* energy / mood */
+  const hasEM=PK.some(p=>stats[p].e.length||stats[p].m.length);
+  h+='<div class="card"><h2>Énergie et humeur par phase</h2>';
+  if(!hasEM)h+='<p class="muted">Note ton énergie et ton humeur de 1 à 5 pour voir leurs moyennes par phase.</p>';
+  else{
+    h+='<div class="bars">';
+    PK.forEach(p=>{[['Énergie',stats[p].e],['Humeur',stats[p].m]].forEach(x=>{const v=avg(x[1]);h+='<div class="bar"><span><i class="dot" style="background:var(--'+p+')"></i> '+esc(PH[p].label)+' · '+x[0].toLowerCase()+'</span><span class="track"><span class="fill" style="display:block;width:'+(v?v/5*100:0)+'%;background:var(--'+p+')"></span></span><span class="muted">'+(v?v.toFixed(1).replace('.',','):'·')+'</span></div>';});});
+    h+='</div>';
+  }
+  h+='</div>';
+  /* periods */
+  h+='<div class="card"><h2>Débuts de règles</h2><p class="small muted">Corrige ici une date erronée ou ajoute un cycle passé pour affiner les moyennes.</p>';
+  if(st.length){
+    h+='<ul class="plist2">'+st.slice().reverse().map(d=>{const i=st.indexOf(d);const gap=i>0?dn(d)-dn(st[i-1]):null;return '<li><span><b>'+esc(fmtLong(d))+'</b> <span class="muted small">'+(gap?'· '+gap+' j après le précédent':'')+'</span></span><button class="btn small warn" type="button" data-t="delperiod" data-d="'+d+'" aria-label="Retirer le '+esc(fmtShort(d))+'">Retirer</button></li>';}).join('')+'</ul>';
+  }
+  h+='<div class="row" style="margin-top:14px"><label class="sr" for="np-date">Date de début de règles</label><input type="date" id="np-date" max="'+TODAY+'"><button class="btn" type="button" data-t="addperiod">Ajouter cette date</button></div></div>';
+  /* settings & data */
+  h+='<div class="card"><h2>Réglages</h2><p class="small muted">Ces valeurs servent tant que tu n’as pas assez de cycles notés.</p><div class="row" style="align-items:flex-end;gap:16px">'+
+    '<div class="fld"><label for="set-cycle">Cycle (jours)</label><input type="number" id="set-cycle" min="21" max="45" value="'+S.profile.cycleLen+'" data-set="cycleLen"></div>'+
+    '<div class="fld"><label for="set-period">Règles (jours)</label><input type="number" id="set-period" min="2" max="10" value="'+S.profile.periodLen+'" data-set="periodLen"></div>'+
+    '<div class="fld"><label for="set-lut">Phase lutéale (jours)</label><input type="number" id="set-lut" min="10" max="16" value="'+S.profile.lutealLen+'" data-set="lutealLen"></div></div></div>';
+  h+='<div class="card"><h2>Mes données</h2><p class="small muted">Tout est enregistré uniquement sur cet appareil, dans cette application. Rien n’est envoyé nulle part. Si tu changes de téléphone ou effaces les données du navigateur, tout est perdu : garde donc une sauvegarde.</p><div class="row">'+
+    (S.dl?'<button class="btn" type="button" data-t="exportjson">Sauvegarde (JSON)</button><button class="btn" type="button" data-t="exportcsv">Journal (CSV)</button>':'')+
+    '<label class="btn" style="margin:0;cursor:pointer;color:var(--fg)" for="import-file">Importer une sauvegarde</label><input type="file" id="import-file" accept=".json,application/json" class="sr">'+
+    (lastBackup()?'<p class="small muted" style="margin:10px 0 0">Dernière sauvegarde : '+esc(lastBackup())+'</p>':'<p class="small muted" style="margin:10px 0 0">Aucune sauvegarde faite pour l’instant.</p>')+'</div>'+(UI.importMsg?'<p class="small" style="margin-top:10px" role="status">'+esc(UI.importMsg)+'</p>':'')+
+    '<div style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px"><button class="btn warn" type="button" data-t="wipe">'+(UI.confirmWipe?'Confirmer : tout supprimer':'Supprimer toutes mes données')+'</button></div></div>';
+  el.innerHTML=h;
+}
+function bindTrends(){
+  const el=$('#trends');
+  el.addEventListener('click',async e=>{
+    const b=e.target.closest('button');if(!b||!b.dataset.t)return;
+    const a=b.dataset.t;
+    if(a==='delperiod'){togglePeriod(b.dataset.d);renderAll({keepJournal:false});renderJournal();}
+    else if(a==='addperiod'){const v=$('#np-date').value;if(ISO.test(v)){addPeriod(v);renderAll();}else toast('Choisis une date.');}
+    else if(a==='exportjson'){exportData('json');}
+    else if(a==='exportcsv'){exportData('csv');}
+    else if(a==='wipe'){
+      if(!UI.confirmWipe){UI.confirmWipe=true;renderTrends();setTimeout(()=>{if(UI.confirmWipe){UI.confirmWipe=false;renderTrends();}},5000);}
+      else{UI.confirmWipe=false;wipeAll();}
+    }
+  });
+  el.addEventListener('change',e=>{
+    const t=e.target;
+    if(t.dataset&&t.dataset.set){const lim={cycleLen:[21,45],periodLen:[2,10],lutealLen:[10,16]}[t.dataset.set];const v=parseInt(t.value,10);if(!isNaN(v)){S.profile[t.dataset.set]=clamp(v,lim[0],lim[1]);ops.profile();renderAll({keepJournal:true});}}
+    else if(t.id==='import-file'&&t.files&&t.files[0]){
+      const f=t.files[0];const rd=new FileReader();
+      rd.onload=()=>{try{importData(JSON.parse(String(rd.result)));}catch(err){UI.importMsg='Ce fichier n’est pas une sauvegarde valide.';renderTrends();}};
+      rd.readAsText(f);
+    }
+  });
+}
+function lastBackup(){try{const v=localStorage.getItem('carnet-cycle-lastbackup');return v?fmtLong(v):'';}catch(e){return '';}}
+function csvCell(v){v=String(v==null?'':v);return /[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}
+async function exportData(kind){
+  if(!S.dl){toast('L’export n’est pas disponible ici.');return;}
+  if(UI.dirty)flushDraft();
+  try{
+    if(kind==='json'){
+      const data=JSON.stringify({version:1,exportedAt:new Date().toISOString(),profile:S.profile,logs:Object.fromEntries(S.logs),recipes:Object.fromEntries(S.recipes)},null,1);
+      await S.dl.save({filename:'carnet-cycle-sauvegarde.json',data:data});
+      try{localStorage.setItem('carnet-cycle-lastbackup',todayIso());}catch(e){}
+      renderTrends();
+    }else{
+      const fl=Object.fromEntries(FLOWS),mu=Object.fromEntries(MUCUS);
+      const rows=[['Date','Jour du cycle','Phase','Flux','Symptômes','Énergie (1-5)','Humeur (1-5)','Sommeil (h)','Température (°C)','Glaire','Notes']];
+      Array.from(S.logs.keys()).sort().forEach(date=>{
+        const l=S.logs.get(date);const i=cycleInfo(date);
+        let notes=String(l.notes||'');if(/^[=+\-@]/.test(notes))notes="'"+notes;
+        rows.push([date,i?i.day:'',i?PH[i.phase].label:'',fl[l.flow]||'',Object.keys(l.sym||{}).map(k=>(SYM_LABEL[k]||k)+' ('+l.sym[k]+'/3)').join(' ; '),l.energy||'',l.mood||'',l.sleep!=null?l.sleep:'',l.temp!=null?l.temp:'',mu[l.mucus]||'',notes]);
+      });
+      await S.dl.save({filename:'carnet-cycle-journal.csv',data:'﻿'+rows.map(r=>r.map(csvCell).join(';')).join('\n')});
+    }
+  }catch(err){if(!err||err.code!=='declined')toast('L’export a échoué.');}
+}
+function importData(o){
+  if(!o||typeof o!=='object')throw new Error('bad');
+  let nl=0,nr=0;
+  const p=o.profile||{};
+  if(Array.isArray(p.periods)){p.periods.filter(d=>typeof d==='string'&&ISO.test(d)).forEach(d=>{if(!S.profile.periods.includes(d))S.profile.periods.push(d);});S.profile.periods.sort();}
+  ['cycleLen','periodLen','lutealLen'].forEach(k=>{const v=parseInt(p[k],10);if(!isNaN(v)){const lim={cycleLen:[21,45],periodLen:[2,10],lutealLen:[10,16]}[k];S.profile[k]=clamp(v,lim[0],lim[1]);}});
+  ops.profile();
+  Object.entries(o.logs||{}).forEach(e=>{
+    if(!ISO.test(e[0])||!e[1]||typeof e[1]!=='object')return;
+    const l=e[1],c={};
+    if(FLOWS.some(f=>f[0]===l.flow))c.flow=l.flow;
+    if(MUCUS.some(f=>f[0]===l.mucus))c.mucus=l.mucus;
+    if(l.sym&&typeof l.sym==='object'){c.sym={};Object.keys(l.sym).forEach(k=>{const v=Number(l.sym[k]);if(SYM_LABEL[k]&&v>=1&&v<=3)c.sym[k]=v;});}
+    [['energy',1,5],['mood',1,5],['sleep',0,24],['temp',33,42]].forEach(f=>{const v=Number(l[f[0]]);if(l[f[0]]!=null&&v>=f[1]&&v<=f[2])c[f[0]]=v;});
+    if(l.notes)c.notes=String(l.notes).slice(0,4000);
+    normalize(c);
+    if(hasContent(c)){S.logs.set(e[0],c);ops.log(e[0]);nl++;}
+  });
+  Object.entries(o.recipes||{}).forEach(e=>{
+    if(!e[1]||typeof e[1]!=='object')return;const r=sanitizeRecipe(e[1]);if(!r.title)return;
+    const id=S.recipes.has(e[0])||!/^[A-Za-z0-9_-]{1,60}$/.test(e[0])?newId():e[0];
+    S.recipes.set(id,r);ops.recipe(id);nr++;
+  });
+  UI.draft=clone(S.logs.get(UI.sel)||{});UI.importMsg='Sauvegarde importée : '+nl+' jour(s) de journal, '+nr+' recette(s).';
+  renderAll();
+}
+function wipeAll(){
+  const lk=Array.from(S.logs.keys()),rk=Array.from(S.recipes.keys());
+  S.profile=clone(DEF);S.logs=new Map();S.recipes=new Map();UI.draft={};UI.dirty=false;UI.importMsg='';
+  if(S.mode==='db'){enqueue(async()=>{for(const k of lk)await logsCol.doc(k).delete();for(const k of rk)await recCol.doc(k).delete();await base.delete();});}
+  else{try{localStorage.removeItem(LS_KEY);}catch(e){}}
+  renderAll();toast('Toutes tes données ont été supprimées.');
+}
+
+/* ---------- rendu global, onglets, événements ---------- */
+function renderAll(){renderHeader();renderBanner();renderWheel();renderJournal();renderPlate();renderGuide();renderRecipeList();renderStarters();renderTrends();}
+const TABS=['aujourdhui','assiette','recettes','suivi'];
+function showTab(name,push){
+  if(!TABS.includes(name))name='aujourdhui';
+  UI.tab=name;
+  $$('.tab').forEach(t=>t.setAttribute('aria-selected',String(t.dataset.tab===name)));
+  TABS.forEach(t=>{$('#panel-'+t).hidden=t!==name;});
+  if(push&&location.hash.slice(1)!==name)location.hash=name;
+  if(S.ready&&name==='suivi')renderTrends();
+}
+function route(){const h=location.hash.slice(1);showTab(TABS.includes(h)?h:'aujourdhui',false);}
+function bindGlobal(){
+  $('.tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b){showTab(b.dataset.tab,true);window.scrollTo(0,0);}});
+  window.addEventListener('hashchange',route);
+  $('#wheelcard').addEventListener('click',e=>{
+    const b=e.target.closest('button');
+    if(b&&b.dataset.w==='first'){const v=$('#first-date').value;if(ISO.test(v)){addPeriod(v);selectDate(v>TODAY?TODAY:UI.sel);renderAll();}else toast('Choisis une date.');return;}
+    const svg=e.target.closest('#wheelsvg');if(!svg)return;
+    const info=cycleInfo(UI.sel);if(!info)return;
+    const r=svg.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*340-170,y=(e.clientY-r.top)/r.height*340-170;
+    const dist=Math.hypot(x,y);if(dist<70||dist>165)return;
+    let a=Math.atan2(y,x)*180/Math.PI+90;if(a<0)a+=360;
+    const day=Math.min(info.len,Math.floor(a/360*info.len)+1);
+    selectDate(di(info.start+day-1));
+  });
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-go]');if(!b)return;
+    const to=b.dataset.go;
+    if(to==='recettes'){UI.rf.phase=b.dataset.phase==='1';if(b.dataset.open)UI.open.add(b.dataset.open);renderRecipeList();}
+    if(to==='assiette'){const i=cycleInfo(UI.sel);if(i)UI.gphase=i.phase;renderGuide();}
+    showTab(to,true);window.scrollTo(0,0);
+  });
+  $('#panel-assiette').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.gphase){UI.gphase=b.dataset.gphase;renderGuide();}
+    else if(b.dataset.gsym){UI.gsym=b.dataset.gsym;renderGuide();}
+  });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){if(UI.dirty)flushDraft();}
+    else{const t=todayIso();if(t!==TODAY){const was=UI.sel===TODAY;TODAY=t;if(was)selectDate(TODAY);renderAll();}}
+  });
+  window.addEventListener('pagehide',()=>{if(UI.dirty)flushDraft();});
+}
+
+buildGuideStatic();buildRecipesStatic();bindJournal();bindRecipes();bindTrends();bindGlobal();
+route();renderAll();
+setTimeout(()=>{if(!S.ready){S.slow=true;renderBanner();}},6000);
+initStore();
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+})();
+</script>
+</body>
+</html>
